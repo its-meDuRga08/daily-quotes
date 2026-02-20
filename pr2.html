@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Inspiration 🌟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .quote-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .quote {
+            font-size: 24px;
+            color: #333;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .author {
+            font-size: 16px;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .counter {
+            margin-top: 25px;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .limit-message {
+            display: none;
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .date {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: white;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="date" id="currentDate"></div>
+    
+    <div class="container">
+        <div class="quote-icon">🌸</div>
+        <div class="quote" id="quote">Har subah nayi umeed leke aati hai...</div>
+        <div class="author" id="author">- Unknown</div>
+        <button class="btn" id="newQuoteBtn" onclick="getNewQuote()">
+            ✨ new quote
+        </button>
+        <div class="limit-message" id="limitMessage">
+            😢 that's all for today,please come tomorrow. 🙏
+        </div>
+        <div class="counter" id="counter">
+            for you today: <span id="count">0</span> / 10
+        </div>
+    </div>
+
+    <script>
+        // Quotes array - Hindi & English mix
+        const quotes = [
+            { text: "Chhoti chhoti khushiyan jeetne ka haq hai!", author: "Unknown" },
+            { text: "Har subah ek nayi shuruat hai. Use jeetne do!", author: "Unknown" },
+            { text: "Life mein sab kuchh perfect nahi hota, perfect woh log hote hain jo har chij ko perfect tarike se enjoy karte hain.", author: "Unknown" },
+            { text: "Small moments create big memories.", author: "Unknown" },
+            { text: "Ghar ki chhoti si bawarchi bhi bhukh se marta hai, bade bade log bhi tanhai se.", author: "Kanhaiyalal" },
+            { text: "Har aasha mein jeevan hai, har aansu mein khusi hai.", author: "Unknown" },
+            { text: "Chhoti si chijon se khushi milti hai, badi aasha se darr lagta hai.", author: "Unknown" },
+            { text: "The best things in life are free - smile, breath, laugh!", author: "Unknown" },
+            { text: "I am magnet for my miracles", author: "Desi Philosophy" },
+            { text: "Hanske jio, hass ke do - zindagi aapke saath hai!", author: "Unknown" },
+            { text: "Physically you see me alone , spritually GOD walks with me ", author: " Wisdom" },
+            { text: "Say yes to new beginnings.", author: "Unknown" },
+            { text: "Do everything that you want ,do it for the plot but not wrong things okay", author: "Famous" },
+            { text: "Dil se dil milta hai, network se nahi!", author: "Desi" },
+            { text: "You glow different when you're busy with yourself", author: "Writer" },
+            { text: "Jab jab Delhi ho boring, tab tab Mumbai ho roaring!", author: "Bollywood" },
+            { text: "You are so beautifull no one deserves you", author: "Indian" },
+            { text: "Sundar kaamyab hoti hai, sundarta har haal mein chamakti hai!", author: "Beauty" },
+            { text: "Muskurate raho, duniya tumse haay hogi!", author: "Motivation" },
+            { text: "Chalo ek cup chai pi lete hain!", author: "Indian Culture" }
+        ];
+
+        // Initialize
+        let today = new Date().toDateString();
+        let clicks = parseInt(localStorage.getItem('quoteClicks_' + today)) || 0;
+        let maxClicks = 10;
+        let usedQuotes = JSON.parse(localStorage.getItem('usedQuotes_' + today)) || [];
+
+        // Display current date
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('hi-IN', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        // Check if date changed
+        const storedDate = localStorage.getItem('quoteDate');
+        if (storedDate !== today) {
+            localStorage.setItem('quoteDate', today);
+            localStorage.setItem('quoteClicks_' + today, '0');
+            localStorage.setItem('usedQuotes_' + today, '[]');
+            clicks = 0;
+            usedQuotes = [];
+        }
+
+        // Update counter display
+        document.getElementById('count').textContent = clicks;
+
+        // Check if limit reached
+        if (clicks >= maxClicks) {
+            document.getElementById('newQuoteBtn').disabled = true;
+            document.getElementById('limitMessage').style.display = 'block';
+            document.getElementById('counter').style.display = 'none';
+        }
+
+        function getNewQuote() {
+            if (clicks >= maxClicks) {
+                return;
+            }
+
+            // Get random quote that hasn't been used
+            let availableQuotes = quotes.filter((_, index) => !usedQuotes.includes(index));
+            
+            if (availableQuotes.length === 0) {
+                // Reset if all quotes used
+                usedQuotes = [];
+                availableQuotes = quotes;
+            }
+
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            const quote = quotes[randomIndex];
+
+            // Mark as used
+            usedQuotes.push(randomIndex);
+            localStorage.setItem('usedQuotes_' + today, JSON.stringify(usedQuotes));
+
+            // Update display
+            document.getElementById('quote').textContent = quote.text;
+            document.getElementById('author').textContent = "- " + quote.author;
+
+            // Update counter
+            clicks++;
+            localStorage.setItem('quoteClicks_' + today, clicks.toString());
+            document.getElementById('count').textContent = clicks;
+
+            // Check limit
+            if (clicks >= maxClicks) {
+                document.getElementById('newQuoteBtn').disabled = true;
+                document.getElementById('limitMessage').style.display = 'block';
+            }
+        }
+
+        // Load initial quote
+        getNewQuote();
+    </script>
+</body>
+</html>
